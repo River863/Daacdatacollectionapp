@@ -1,12 +1,14 @@
 import streamlit as st
 import pandas as pd
 from pathlib import Path
+import os
+import hmac
 from datetime import date, datetime
 
 st.set_page_config(page_title="Sample Data Collection App", page_icon="📋", layout="wide")
 
 DATA_FILE = Path("sample_project_data.csv")
-ADMIN_CODE = "Daac2026"
+ADMIN_CODE = os.environ.get("DAAC_ADMIN_CODE", "")
 
 def load_data():
     if DATA_FILE.exists():
@@ -128,7 +130,7 @@ with admin_tab:
 
     admin_code = st.text_input("Admin Code", type="password")
 
-    if admin_code == ADMIN_CODE:
+    if ADMIN_CODE and hmac.compare_digest(admin_code, ADMIN_CODE):
         df = load_data()
 
         if df.empty:
@@ -149,6 +151,9 @@ with admin_tab:
 
 with export_tab:
     st.header("Export Data")
+    if not ADMIN_CODE or not hmac.compare_digest(admin_code, ADMIN_CODE):
+        st.info("Enter the configured access code in Admin Review to export data.")
+        st.stop()
 
     df = load_data()
 
